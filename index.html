@@ -1,4 +1,272 @@
-```html
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Checking | Bintang</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e5eaf2;--blue:#2563eb;--blue2:#eaf1ff;--green:#15803d;--red:#dc2626;--amber:#b45309;--shadow:0 8px 28px rgba(22,34,58,.07)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+.wrap{max-width:1500px;margin:auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.brand h1{font-size:21px;margin:0;font-weight:800;letter-spacing:-.5px}
+.brand p{margin:4px 0 0;color:var(--muted)}
+.pill{font-size:12px;padding:6px 10px;border-radius:99px;background:#e8f7ee;color:var(--green);font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px 15px;box-shadow:var(--shadow);margin-bottom:11px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px}
+.panel h2{font-size:16px;margin:0;font-weight:750}
+.muted{color:var(--muted)}
+.upload-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.file-label{display:inline-flex;align-items:center;gap:8px;border:1px dashed #9bb7ee;background:#f7faff;color:#1d4ed8;padding:11px 15px;border-radius:11px;font-weight:700;cursor:pointer}
+.file-label input{display:none}
+.restore{display:none;background:#fff8e7;border:1px solid #f3d28b;color:#854d0e;border-radius:12px;padding:14px;margin-top:14px}
+.restore button{margin:8px 6px 0 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:11px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 13px;box-shadow:var(--shadow)}
+.stat .label{color:var(--muted);font-size:12px;font-weight:650}
+.stat .value{font-size:23px;font-weight:800;margin-top:1px;letter-spacing:-.5px}
+.stat small{color:var(--muted)}
+.scanbox{display:flex;gap:10px;align-items:center}
+.scanbox input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border:1px solid #cfd8e6;border-radius:10px;outline:none}
+.scanbox input:focus,.manual:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb1c}
+.save{font-size:12px;color:var(--green);font-weight:700;white-space:nowrap}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.btn{border:0;border-radius:9px;padding:8px 11px;font-weight:700;cursor:pointer;background:#edf1f7;color:#263247;transition:.15s}
+.btn:hover{filter:brightness(.97);transform:translateY(-1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.primary{background:var(--blue);color:#fff}
+.success{background:#e7f7ed;color:#166534}
+.danger{background:#feecec;color:#b91c1c}
+.warning{background:#fff3d9;color:#92400e}
+.outline{background:#fff;border:1px solid var(--line)}
+.small{padding:6px 9px;font-size:12px;border-radius:8px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:separate;border-spacing:0;min-width:1000px}
+th{background:#f6f8fc;color:#596579;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.4px;padding:9px 11px;position:sticky;top:0}
+td{padding:8px 11px;border-top:1px solid var(--line);vertical-align:middle}
+tbody tr:hover{background:#f8faff}
+.code{font-weight:750;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.manual{width:86px;padding:7px;border:1px solid #d7deea;border-radius:8px;font:inherit}
+.status{display:inline-block;padding:5px 9px;border-radius:99px;font-size:11px;font-weight:800}
+.s-ok{background:#e8f7ed;color:#166534}
+.s-less{background:#feecec;color:#b91c1c}
+.s-more{background:#fff3d9;color:#92400e}
+.row-actions{display:flex;gap:5px}
+.section-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search{padding:9px 11px;border:1px solid var(--line);border-radius:9px;min-width:210px}
+.empty{text-align:center;color:var(--muted);padding:28px}
+#detailSection{display:none}
+.footnote{font-size:12px;color:var(--muted);margin-top:10px}
+@media(max-width:700px){
+.wrap{padding:14px}
+.top{align-items:flex-start;flex-direction:column}
+.stats{gap:8px}
+.stat{padding:12px}
+.stat .value{font-size:23px}
+.panel{padding:15px}
+.scanbox{flex-wrap:wrap}
+.scanbox input{flex-basis:100%}
+.save{margin-left:2px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">
+    <h1>Stock Checking</h1>
+    <p>Monitoring pengecekan stok barang</p>
+  </div>
+  <span class="pill" id="saveStatus">● Siap</span>
+</header>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Upload Data Excel</h2>
+    <span class="muted">Format kolom: KODE · NAMA · QTY</span>
+  </div>
+  <div class="upload-row">
+    <label class="file-label">＋ Pilih file Excel
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+    </label>
+    <span class="muted" id="fileName">Belum ada file baru dipilih</span>
+  </div>
+  <div class="restore" id="restoreInfo">
+    <strong>Data pengecekan sebelumnya ditemukan.</strong><br>
+    Data tersimpan otomatis dan dapat dilanjutkan.
+    <div>
+      <button class="btn primary small" onclick="lanjutkanData()">Lanjutkan Pengecekan</button>
+      <button class="btn danger small" onclick="hapusDataTersimpan()">Mulai dari Awal</button>
+    </div>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="stat">
+    <div class="label">TOTAL KODE / DATA</div>
+    <div class="value" id="totalCount">0</div>
+    <small>Jumlah kode pada file Excel</small>
+  </div>
+  <div class="stat">
+    <div class="label">SUDAH DI-SCAN</div>
+    <div class="value" id="scannedCount">0</div>
+    <small>Kode unik yang sudah dipindai</small>
+  </div>
+  <div class="stat">
+    <div class="label">BELUM DI-SCAN</div>
+    <div class="value" id="remainingCount">0</div>
+    <small>Kode yang belum dipindai</small>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Scan Barang</h2>
+    <span class="save" id="saveMessage">✓ Auto Save aktif</span>
+  </div>
+  <div class="scanbox">
+    <input type="text" id="scan" placeholder="Scan atau ketik kode barang, lalu tekan Enter..." autocomplete="off" autofocus>
+  </div>
+  <div class="actions">
+    <button class="btn outline" id="undoBtn" onclick="undo()" disabled>↶ Kembali (Ctrl + Z)</button>
+    <button class="btn outline" id="redoBtn" onclick="redo()" disabled>↷ Lanjut (Ctrl + Y)</button>
+    <button class="btn primary" onclick="exportExcel()">⇩ Export Excel</button>
+    <button class="btn warning" onclick="toggleRincian()">▤ Rincian Tidak Sesuai <span id="mismatchBadge">0</span></button>
+    <button class="btn danger" onclick="konfirmasiReset()">↻ Reset Pengecekan</button>
+  </div>
+  <p class="footnote">Input Manual digunakan untuk menambahkan jumlah barang baru yang ditemukan. Qty Sebelumnya menunjukkan total sebelum penambahan terakhir. Scan barcode tetap menambahkan 1 unit setiap scan.</p>
+</section>
+
+<section class="panel" id="detailSection">
+  <div class="panel-head">
+    <h2>Rincian Barang Tidak Sesuai</h2>
+    <button class="btn outline small" onclick="toggleRincian(false)">Tutup</button>
+  </div>
+  <p class="muted">Daftar ini hanya menampilkan barang dengan status KURANG atau LEBIH. Perubahan jumlah dapat dilakukan langsung di sini.</p>
+  <div class="section-tools" style="margin-bottom:12px">
+    <input class="search" id="detailSearch" placeholder="Cari kode atau nama barang..." oninput="renderRincian()">
+    <span class="muted" id="detailCount"></span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Kode</th>
+          <th>Nama Barang</th>
+          <th>Qty Excel</th>
+          <th>Qty Scan</th>
+          <th>Qty Sebelumnya</th>
+          <th>Input Manual (+)</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="detailBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Hasil Pengecekan</h2>
+    <span class="muted" id="tableInfo">0 data</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Kode</th>
+          <th>Nama Barang</th>
+          <th>Qty Excel</th>
+          <th>Qty Scan</th>
+          <th>Qty Sebelumnya</th>
+          <th>Input Manual (+)</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</section>
+
+</div>
+
+<script>
+let master = {};
+let scanData = {};
+let previousQty = {};
+let scanOrder = [];
+
+const STORAGE_KEY = "stock_checking_autosave_v1";
+
+let historyStack = [];
+let redoStack = [];
+let isRestoring = false;
+
+const $ = id => document.getElementById(id);
+const keys = () => Object.keys(master);
+const qty = kode => Number(scanData[kode] || 0);
+const oldQty = kode => Number(previousQty[kode] || 0);
+
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+}[c]));
+
+function snapshot(){
+  return JSON.stringify({
+    master,
+    scanData,
+    previousQty,
+    scanOrder
+  });
+}
+
+function restoreSnapshot(value){
+  const d = JSON.parse(value);
+  master = d.master || {};
+  scanData = d.scanData || {};
+  previousQty = d.previousQty || {};
+  scanOrder = d.scanOrder || [];
+}
+
+function saveHistory(){
+  if(isRestoring)return;
+
+  const now = snapshot();
+
+  if(historyStack[historyStack.length-1] !== now){
+    historyStack.push(now);
+  }
+
+  if(historyStack.length > 100)historyStack.shift();
+
+  redoStack = [];
+  updateHistoryButtons();
+}
+
+function undo(){
+  if(historyStack.length <= 1)return;
+
+  const current = historyStack.pop();
+  redoStack.push(current);
+
+  isRestoring = true;
+  restoreSnapshot(historyStack[historyStack.length-1]);
+  isRestoring = false;
+
+  autoSave();
+  render();
+}
+
 function redo(){
   if(!redoStack.length)return;
 
@@ -241,8 +509,6 @@ function hapus(kode){
 
 // INPUT MANUAL: JUMLAH BARU DITAMBAHKAN KE TOTAL SEBELUMNYA
 function setQty(kode,input){
-  if(input.dataset.processed === "1")return;
-
   const nilai = input.value.trim();
 
   // Jika kosong, tidak melakukan perubahan
@@ -262,11 +528,12 @@ function setQty(kode,input){
     return;
   }
 
-  input.dataset.processed = "1";
   saveHistory();
 
-  // Input manual selalu menambahkan angka ke total hasil scan.
-  // Qty Excel tidak pernah ikut dalam perhitungan.
+  // Simpan total sebelum penambahan
+  previousQty[kode] = qty(kode);
+
+  // Tambahkan jumlah baru ke total lama
   scanData[kode] = qty(kode) + angka;
 
   scanOrder = scanOrder.filter(k=>k !== kode);
