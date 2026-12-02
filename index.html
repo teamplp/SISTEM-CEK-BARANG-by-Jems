@@ -149,16 +149,29 @@ function tambah(kode){saveHistory();scanData[kode]=(scanData[kode]||0)+1;scanOrd
 function kurang(kode){if(qty(kode)<=0)return;saveHistory();scanData[kode]=qty(kode)-1;scanOrder=scanOrder.filter(k=>k!==kode);scanOrder.unshift(kode);autoSave();saveHistory();render();}
 function hapus(kode){if(!confirm("Hapus barang "+kode+" dari hasil pengecekan?"))return;saveHistory();delete scanData[kode];scanOrder=scanOrder.filter(k=>k!==kode);autoSave();saveHistory();render();}
 function setQty(kode,input){
-  const angka=parseInt(input.value,10);if(!Number.isInteger(angka)||angka<0){alert("Qty harus berupa angka 0 atau lebih.");return;}
-  if(angka===qty(kode))return;
-  saveHistory();scanData[kode]=angka;scanOrder=scanOrder.filter(k=>k!==kode);scanOrder.unshift(kode);autoSave();saveHistory();render();
+  const angka = input.value.trim() === "" ? 0 : parseInt(input.value,10);
+
+  if(!Number.isInteger(angka) || angka < 0){
+    alert("Qty harus berupa angka 0 atau lebih.");
+    return;
+  }
+
+  if(angka === qty(kode))return;
+
+  saveHistory();
+  scanData[kode] = angka;
+  scanOrder = scanOrder.filter(k => k !== kode);
+  scanOrder.unshift(kode);
+  autoSave();
+  saveHistory();
+  render();
 }
 function statusOf(kode){const s=qty(kode), m=Number(master[kode]?.qty||0);return s===m?"SESUAI":s<m?"KURANG":"LEBIH";}
 function statusClass(status){return status==="SESUAI"?"s-ok":status==="KURANG"?"s-less":"s-more";}
 function rowHtml(kode,detail=false){
   const nama=master[kode]?.nama||"(Tidak Ada)", inputQty=Number(master[kode]?.qty||0), scanQty=qty(kode), status=statusOf(kode);
   return `<tr><td class="code">${escapeHtml(kode)}</td><td>${escapeHtml(nama)}</td><td>${inputQty}</td><td><strong>${scanQty}</strong></td>
-  <td><input class="manual" type="number" min="0" step="1" value="${scanQty}" data-role="manual" data-code="${escapeHtml(kode)}" aria-label="Qty ${escapeHtml(kode)}"></td>
+  <td><input class="manual" type="number" min="0" step="1" value="${scanQty || ''}" data-role="manual" data-code="${escapeHtml(kode)}" aria-label="Qty ${escapeHtml(kode)}"></td>
   <td><span class="status ${statusClass(status)}">${status}</span></td>
   <td><div class="row-actions"><button class="btn success small" data-action="add" data-code="${escapeHtml(kode)}">+</button><button class="btn warning small" data-action="sub" data-code="${escapeHtml(kode)}">−</button>${detail?"":`<button class="btn danger small" data-action="delete" data-code="${escapeHtml(kode)}">Hapus</button>`}</div></td></tr>`;
 }
