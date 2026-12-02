@@ -218,11 +218,43 @@ window.addEventListener("beforeunload",e=>{
 });
 function exportExcel(){
   const data=[];
-  const all=[...scanOrder.filter(k=>scanData[k]!==undefined),...keys().filter(k=>!scanOrder.includes(k)),...Object.keys(scanData).filter(k=>!master[k])];
-  all.forEach(k=>{const inputQty=Number(master[k]?.qty||0),scanQty=qty(k);data.push({"KODE":k,"NAMA":master[k]?.nama||"(Tidak Ada di Excel)","QTY INPUT":master[k]?inputQty:0,"QTY SCAN":scanQty,"STATUS":master[k]?statusOf(k):"LEBIH"});});
-  if(!data.length){alert("Belum ada data untuk diekspor.");return;}
-  const ws=XLSX.utils.json_to_sheet(data);ws["!cols"]=[{wch:22},{wch:42},{wch:13},{wch:13},{wch:15}];
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Hasil Cek");XLSX.writeFile(wb,"Hasil_Cek_Barang.xlsx");
+   // Gabungkan seluruh kode, lalu hilangkan duplikasi
+  const all = [...new Set([
+    ...scanOrder.filter(k => scanData[k] !== undefined),
+    ...keys(),
+    ...Object.keys(scanData).filter(k => !master[k])
+  ])];
+
+  all.forEach(k => {
+    const inputQty = Number(master[k]?.qty || 0);
+    const scanQty = qty(k);
+
+    data.push({
+      "KODE": k,
+      "NAMA": master[k]?.nama || "(Tidak Ada di Excel)",
+      "QTY INPUT": master[k] ? inputQty : 0,
+      "QTY SCAN": scanQty,
+      "STATUS": master[k] ? statusOf(k) : "LEBIH"
+    });
+  });
+
+  if(!data.length){
+    alert("Belum ada data untuk diekspor.");
+    return;
+  }
+
+  const ws = XLSX.utils.json_to_sheet(data);
+  ws["!cols"] = [
+    {wch:22},
+    {wch:42},
+    {wch:13},
+    {wch:13},
+    {wch:15}
+  ];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Hasil Cek");
+  XLSX.writeFile(wb, "Hasil_Cek_Barang.xlsx");
 }
 window.addEventListener("load",()=>{cekDataTersimpan();if(!historyStack.length)historyStack=[snapshot()];$("scan").focus();updateHistoryButtons();});
 </script>
