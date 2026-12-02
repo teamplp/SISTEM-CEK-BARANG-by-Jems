@@ -138,7 +138,7 @@ tbody tr:hover{background:#f8faff}
     <button class="btn warning" onclick="toggleRincian()">▤ Rincian Tidak Sesuai <span id="mismatchBadge">0</span></button>
     <button class="btn danger" onclick="konfirmasiReset()">↻ Reset Pengecekan</button>
   </div>
-  <p class="footnote">Input Manual digunakan untuk menambahkan jumlah barang baru yang ditemukan. Qty Sebelumnya menunjukkan total sebelum penambahan terakhir. Scan barcode tetap menambahkan 1 unit setiap scan.</p>
+  <p class="footnote">Qty Scan dan Qty Sebelumnya menampilkan total hasil pengecekan yang sama. Input Manual menambahkan jumlah sesuai angka yang dimasukkan. Tombol Edit Qty mengganti total Qty Scan secara langsung. Scan barcode menambahkan 1 unit setiap scan. Qty Excel hanya sebagai pembanding dan tidak ikut dijumlahkan.</p>
 </section>
 
 <section class="panel" id="detailSection">
@@ -211,7 +211,7 @@ let isRestoring = false;
 const $ = id => document.getElementById(id);
 const keys = () => Object.keys(master);
 const qty = kode => Number(scanData[kode] || 0);
-const oldQty = kode => Number(previousQty[kode] || 0);
+const oldQty = kode => qty(kode);
 
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({
   "&":"&amp;",
@@ -507,8 +507,45 @@ function hapus(kode){
   render();
 }
 
+// EDIT QTY: MENGGANTI TOTAL QTY SCAN, BUKAN MENAMBAHKAN
+function editQty(kode){
+  const saatIni = qty(kode);
+  const jawaban = prompt(
+    "Masukkan jumlah Qty Scan yang benar untuk kode "+kode+".\nAngka ini akan MENGGANTIKAN total saat ini.",
+    String(saatIni)
+  );
+
+  if(jawaban === null)return;
+
+  const nilai = jawaban.trim();
+  if(nilai === ""){
+    alert("Qty tidak boleh kosong. Masukkan angka 0 atau lebih.");
+    return;
+  }
+
+  const angka = Number(nilai);
+  if(!Number.isInteger(angka) || angka < 0){
+    alert("Qty harus berupa bilangan bulat 0 atau lebih.");
+    return;
+  }
+
+  if(angka === saatIni)return;
+
+  saveHistory();
+  scanData[kode] = angka;
+
+  scanOrder = scanOrder.filter(k=>k !== kode);
+  if(angka > 0)scanOrder.unshift(kode);
+
+  autoSave();
+  saveHistory();
+  render();
+}
+
 // INPUT MANUAL: JUMLAH BARU DITAMBAHKAN KE TOTAL SEBELUMNYA
 function setQty(kode,input){
+  if(input.dataset.processed === "1")return;
+
   const nilai = input.value.trim();
 
   // Jika kosong, tidak melakukan perubahan
@@ -528,12 +565,11 @@ function setQty(kode,input){
     return;
   }
 
+  input.dataset.processed = "1";
   saveHistory();
 
-  // Simpan total sebelum penambahan
-  previousQty[kode] = qty(kode);
-
-  // Tambahkan jumlah baru ke total lama
+  // Input manual selalu menambahkan angka ke total hasil scan.
+  // Qty Excel tidak pernah ikut dalam perhitungan.
   scanData[kode] = qty(kode) + angka;
 
   scanOrder = scanOrder.filter(k=>k !== kode);
@@ -590,6 +626,7 @@ function rowHtml(kode,detail=false){
       <div class="row-actions">
         <button class="btn success small" data-action="add" data-code="${escapeHtml(kode)}">+</button>
         <button class="btn warning small" data-action="sub" data-code="${escapeHtml(kode)}">−</button>
+        <button class="btn primary small" data-action="edit" data-code="${escapeHtml(kode)}">Edit Qty</button>
         ${detail ? "" : `<button class="btn danger small" data-action="delete" data-code="${escapeHtml(kode)}">Hapus</button>`}
       </div>
     </td>
@@ -688,6 +725,7 @@ document.addEventListener("click",e=>{
 
   if(b.dataset.action === "add")tambah(k);
   if(b.dataset.action === "sub")kurang(k);
+  if(b.dataset.action === "edit")editQty(k);
   if(b.dataset.action === "delete")hapus(k);
 });
 
